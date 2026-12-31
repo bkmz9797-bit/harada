@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мандала: Аспирантура · Июнь</title>
+<style>
+  :root {
+    --bg: #0d1f1a;
+    --card: #1a2f28;
+    --border: #2d4a3f;
+    --accent: #4caf50;
+    --center: #c0392b;
+    --center-border: #e74c3c;
+    --text: #e8f5e9;
+    --muted: #7fbf9e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  .header {
+    background: var(--center);
+    border: 3px solid var(--center-border);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .header h1 { font-size: 1.5rem; color: #fff; }
+  .header p { color: #ffccbc; margin-top: 6px; font-size: 0.95rem; }
+
+  .progress-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+  }
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+  }
+  .progress-bar {
+    height: 14px;
+    background: #0a1512;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2e7d32, #4caf50);
+    transition: width 0.3s ease;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 14px;
+  }
+  .sphere {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    transition: border-color 0.2s;
+  }
+  .sphere:hover { border-color: var(--accent); }
+  .sphere h2 {
+    color: var(--accent);
+    font-size: 1rem;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .action {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 6px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .action:hover { background: rgba(76, 175, 80, 0.1); }
+  .action input { margin-top: 3px; accent-color: var(--accent); cursor: pointer; }
+  .action span { font-size: 0.9rem; line-height: 1.4; }
+  .action.done span {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+  button:hover { border-color: var(--accent); background: #223d33; }
+  button.danger:hover { border-color: #e74c3c; color: #ff8a80; }
+
+  max-width: 600px {
+    body { padding: 12px; }
+    .header h1 { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎯 УСПЕШНО ВЫЙТИ НА СЕМИНАР В ИЮНЕ</h1>
+  <p>и защитить диссертацию / ВКР · база: 2 черновика статей</p>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-top">
+    <span>Прогресс</span>
+    <span id="progress-text">0 / 64 (0%)</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="toolbar">
+  <button onclick="exportJSON()">💾 Скачать прогресс</button>
+  <button onclick="document.getElementById('import-file').click()">📂 Загрузить прогресс</button>
+  <button class="danger" onclick="resetAll()">🗑 Сбросить всё</button>
+  <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
+</div>
+
+<script>
+const spheres = {
+  "1. Диссертация (текст)": [
+    "Оглавление и структура", "Введение (актуальность)", "Обзор литературы",
+    "Теоретическая глава", "Практическая глава", "Выводы по главам",
+    "Заключение", "Вычитка и ГОСТ"
+  ],
+  "2. Статьи (2 черновика)": [
+    "Выбрать журналы
+(ВАК)", "Дописать статью №1", "Оформить ссылки",
+    "Отправить статью №1", "Дописать статью №2", "Проверить антиплагиат",
+    "Отправить статью №2", "Трекер статусов статей"
+  ],
+  "3. Данные и эксперимент": [
+    "Собрать сырые данные", "Проверить полноту", "Обработать результаты",
+    "Таблицы и графики", "Описания к рисункам", "Сверить с гипотезой",
+    "Подготовить приложения", "Бэкап версии данных"
+  ],
+  "4. Научрук и связь": [
+    "Встреча раз в 1–2 нед.", "Отправить черновик", "Собрать замечания",
+    "Внести правки", "Согласовать дату семинара", "Показать презентацию",
+    "Получить допуск", "Держать связь по дедлайнам"
+  ],
+  "5. Дисциплина и режим": [
+    "Недельный план", "2–3 часа в день на текст", "Одна задача за раз",
+    "Трекер прогресса", "Телефон в стороне", "Буферные дни на правки",
+    "Еженедельный обзор", "Корректировка в пятницу"
+  ],
+  "6. Документы и бюрократия": [
+    "Список документов", "Требования к презентации", "Сроки подачи",
+    "Выписки и справки", "Согласовать тему", "Оформить допуск",
+    "Копии и сканы", "Папка «Документы»"
+  ],
+  "7. Навыки и инструменты": [
+    "Софт (Excel/SPSS/LaTeX)", "Шаблон оформления", "Менеджер ссылок Zotero",
+    "Шаблон презентации", "Антиплагиат заранее", "Инструмент для графиков",
+    "Облако и бэкапы", "Репетиция выступления"
+  ],
+  "8. Ресурсы и восстановление": [
+    "Сон 7–8 часов", "20 мин прогулки/спорта", "Выходной без работы",
+    "Ограничить соцсети", "Вода и регулярная еда", "Перерывы 5–10 мин/час",
+    "Просить помощь", "Отмечать победы"
+  ]
+};
+
+const STORAGE_KEY = "mandala_aspirantura_v1";
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+const total = Object.values(spheres).reduce((s, a) => s + a.length, 0);
+
+function render() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  for (const [sphere, actions] of Object.entries(spheres)) {
+    const box = document.createElement("div");
+    box.className = "sphere";
+    box.innerHTML = `<h2>${sphere}</h2>`;
+    actions.forEach(act => {
+      const key = `${sphere}||${act}`;
+      const label = document.createElement("label");
+      label.className = "action" + (state[key] ? " done" : "");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!state[key];
+      cb.addEventListener("change", () => {
+        state[key] = cb.checked;
+        label.classList.toggle("done", cb.checked);
+        save();
+        updateProgress();
+      });
+      const span = document.createElement("span");
+      span.textContent = act;
+      label.appendChild(cb);
+      label.appendChild(span);
+      box.appendChild(label);
+    });
+    grid.appendChild(box);
+  }
+}
+
+function updateProgress() {
+  const done = Object.values(state).filter(Boolean).length;
+  const pct = Math.round(done / total * 100);
+  document.getElementById("progress-text").textContent = `${done} / ${total} (${pct}%)`;
+  document.getElementById("progress-fill").style.width = pct + "%";
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "mandala_progress.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      state = JSON.parse(e.target.result);
+      save();
+      render();
+      updateProgress();
+    } catch {
+      alert("Не удалось прочитать файл");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function resetAll() {
+  if (!confirm("Сбросить весь прогресс?")) return;
+  state = {};
+  save();
+  render();
+  updateProgress();
+}
+
+render();
+updateProgress();
+</script>
+</body>
+</html>
